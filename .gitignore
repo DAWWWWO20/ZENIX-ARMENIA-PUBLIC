@@ -1,0 +1,53 @@
+﻿node_modules/
+.env
+.env.*
+!.env.example
+!.env.example.*
+
+# User data and local persistence
+memory/
+memory_users/
+users/
+users.json
+users.json.*
+*.sqlite
+*.db
+*.dump
+*.sql.gz
+
+# Backups, recovery, diagnostics and temporary output
+backups/
+backup/
+*.bak
+*.bak.*
+*.backup
+*.backup-*
+*.recovery*
+*.tmp
+*.log
+*.zip
+*.patch
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa
+id_ed25519
+
+# Local test and runtime workspaces
+.zenix*/
+zenix-api-http-test*/
+*-http-runtime/
+test-output/
+diagnostic-reports/
+SAFE_BACKUP*/
+ZENIX_RECOVERY_*/
+users-full-backup-*/
+
+# OS/editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+local-tester-access.json
+image-provider-credentials/

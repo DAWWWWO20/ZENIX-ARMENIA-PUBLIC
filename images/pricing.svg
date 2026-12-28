@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<defs>
+ <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+  <stop stop-color="#00f5ff"/>
+  <stop offset=".55" stop-color="#398aff"/>
+  <stop offset="1" stop-color="#a16cff"/>
+ </linearGradient>
+ <filter id="glow">
+  <feGaussianBlur stdDeviation="2.5" result="b"/>
+  <feMerge>
+   <feMergeNode in="b"/>
+   <feMergeNode in="SourceGraphic"/>
+  </feMerge>
+ </filter>
+</defs>
+<path d="M9 12H35L55 32 32 55 9 32Z"
+ fill="#102b50" stroke="url(#g)" stroke-width="3"
+ stroke-linejoin="round" filter="url(#glow)"/>
+<circle cx="19" cy="22" r="3" fill="#00efff"/>
+<path d="M29 25H43M25 32H39M28 39H36"
+ stroke="#a8f1ff" stroke-width="3" stroke-linecap="round"/>
+<circle cx="45" cy="44" r="9" fill="#142d60"
+ stroke="url(#g)" stroke-width="2.5"/>
+<path d="M45 38V50M41 40H48M41 45H49"
+ stroke="#00efff" stroke-width="2" stroke-linecap="round"
+ filter="url(#glow)"/>
+</svg>

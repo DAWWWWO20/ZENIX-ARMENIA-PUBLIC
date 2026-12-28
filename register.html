@@ -1,0 +1,558 @@
+
+<!DOCTYPE html>
+<html lang="hy">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title data-auth-i18n-title="page.title">ZENIX NOVA | Մուտք և գրանցում</title>
+    <meta name="robots" content="noindex, nofollow">
+
+    <link rel="stylesheet" href="register.css">
+    <link rel="stylesheet" href="zenix-newyear.css">
+
+    <style id="zenix-register-ui-polish">
+
+        /* 1. LANGUAGE SELECTOR - TOP RIGHT */
+
+        .auth-language-switcher {
+            display: flex !important;
+            align-items: center;
+            justify-content: flex-end;
+            flex-wrap: wrap;
+            gap: 9px;
+            width: 100%;
+            margin: 0 0 18px auto;
+            box-sizing: border-box;
+            text-align: right;
+        }
+
+        .auth-language-switcher > label {
+            display: inline-block;
+            width: auto;
+            margin: 0;
+            color: rgba(205,229,245,.82);
+            font-size: .78rem;
+            font-weight: 600;
+        }
+
+        #languageSelect {
+            min-width: 148px;
+            max-width: 100%;
+            min-height: 42px;
+            margin: 0;
+            padding: 9px 34px 9px 13px;
+            border: 1px solid rgba(45,205,235,.42);
+            border-radius: 12px;
+            outline: none;
+            background: linear-gradient(145deg,#0c2035,#081426);
+            color: #eaffff;
+            font: inherit;
+            font-size: .88rem;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: 0 5px 18px rgba(0,170,210,.10);
+            transition: .2s ease;
+        }
+
+        #languageSelect:hover,
+        #languageSelect:focus-visible {
+            border-color: #41e1f5;
+            box-shadow: 0 0 0 3px rgba(35,195,225,.13),
+                        0 7px 22px rgba(0,170,210,.15);
+        }
+
+        #languageSelect option {
+            background: #0b192b;
+            color: #eafaff;
+        }
+
+
+        /* 2. EMAIL VERIFICATION BUTTON */
+
+        #resend-verification-button[hidden] {
+            display: none !important;
+        }
+
+        #resend-verification-button:not([hidden]) {
+            display: inline-flex !important;
+            align-items: center;
+            justify-content: center;
+            gap: 9px;
+            width: 100%;
+            min-height: 48px;
+            box-sizing: border-box;
+            margin: 12px 0 0;
+            padding: 12px 18px;
+            border: 1px solid rgba(58,218,239,.62);
+            border-radius: 14px;
+            background: linear-gradient(
+                110deg,
+                rgba(0,174,211,.23),
+                rgba(48,111,224,.24)
+            );
+            color: #eafcff;
+            font: inherit;
+            font-size: .93rem;
+            font-weight: 700;
+            text-align: center;
+            cursor: pointer;
+            box-shadow: 0 8px 24px rgba(0,174,211,.13);
+            transition: .2s ease;
+        }
+
+        #resend-verification-button:not([hidden]):hover {
+            transform: translateY(-1px);
+            border-color: #5beffa;
+            background: linear-gradient(
+                110deg,
+                rgba(0,190,222,.32),
+                rgba(55,125,242,.31)
+            );
+            box-shadow: 0 11px 28px rgba(0,174,211,.21);
+        }
+
+        #resend-verification-button:disabled {
+            opacity: .62;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Verification links look like premium buttons */
+
+        #auth-message a[href] {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            max-width: 100%;
+            margin: 8px 0;
+            padding: 10px 16px;
+            border: 1px solid rgba(58,218,239,.58);
+            border-radius: 12px;
+            background: linear-gradient(
+                110deg,
+                rgba(0,174,211,.20),
+                rgba(48,111,224,.21)
+            );
+            color: #eafcff;
+            font-weight: 700;
+            text-align: center;
+            text-decoration: none;
+            box-shadow: 0 6px 18px rgba(0,174,211,.11);
+            transition: .2s ease;
+        }
+
+        #auth-message a[href]:hover {
+            transform: translateY(-1px);
+            border-color: #5beffa;
+            box-shadow: 0 9px 22px rgba(0,174,211,.18);
+        }
+
+        #auth-message a[href]:focus-visible,
+        #resend-verification-button:focus-visible {
+            outline: 3px solid rgba(78,221,245,.42);
+            outline-offset: 3px;
+        }
+
+        /* MOBILE */
+
+        @media (max-width: 480px) {
+            .auth-language-switcher {
+                gap: 7px;
+                margin-bottom: 14px;
+            }
+
+            #languageSelect {
+                min-width: 132px;
+                min-height: 40px;
+                font-size: .82rem;
+            }
+
+            #resend-verification-button:not([hidden]) {
+                min-height: 46px;
+                padding: 11px 13px;
+                font-size: .88rem;
+            }
+        }
+
+    </style>
+    <link rel="icon" type="image/png" href="favicon.png">
+</head>
+
+<body>
+<div class="zenix-newyear-overlay" aria-hidden="true">
+    <div class="zenix-newyear-lights">
+        <span></span><span></span><span></span><span></span>
+        <span></span><span></span><span></span><span></span>
+        <span></span><span></span><span></span><span></span>
+    </div>
+    <div class="zenix-newyear-snow">
+        <span>&#10052;</span><span>&#10052;</span>
+        <span>&#10052;</span><span>&#10052;</span>
+        <span>&#10052;</span><span>&#10052;</span>
+        <span>&#10052;</span><span>&#10052;</span>
+    </div>
+</div>
+
+    <div class="background-glow glow-one"></div>
+    <div class="background-glow glow-two"></div>
+
+    <main class="auth-container">
+        <div class="auth-language-switcher">
+
+            <label for="languageSelect" data-i18n="interface.selectLanguage">
+                Ընտրել լեզուն
+            </label>
+
+            <select id="languageSelect">
+                <option value="hy">🇦🇲 Հայերեն</option>
+                <option value="en">🇬🇧 English</option>
+                <option value="ru">🇷🇺 Русский</option>
+            </select>
+
+        </div>
+
+        <!-- ZENIX BRAND -->
+        <header class="brand">
+
+            <div class="logo">
+                <span>Z</span>
+            </div>
+
+            <h1>ZENIX NOVA</h1>
+            <p data-auth-i18n="brand.tagline">YOUR PERSONAL AI ASSISTANT</p>
+
+        </header>
+
+        <section class="auth-card">
+
+            <!-- WELCOME -->
+            <div class="welcome">
+
+                <span class="status-dot"></span>
+                <span data-auth-i18n="welcome.status">WELCOME TO ZENIX NOVA</span>
+
+                <h2 data-auth-i18n="welcome.title">Բարի գալուստ ZENIX NOVA</h2>
+
+                <p data-auth-i18n="welcome.description">Քո անձնական AI օգնականը՝ միշտ պատրաստ օգնելու։</p>
+
+            </div>
+
+            <!-- AUTH TABS -->
+            <input
+                type="radio"
+                name="auth-tab"
+                id="login-tab"
+                checked
+            >
+
+            <input
+                type="radio"
+                name="auth-tab"
+                id="register-tab"
+            >
+
+            <div class="tabs">
+
+                <label for="login-tab" data-auth-i18n="login.tab">Մուտք</label>
+                <label for="register-tab" data-auth-i18n="register.tab">Գրանցում</label>
+
+                <div class="tab-indicator"></div>
+
+            </div>
+
+            <!-- LOGIN FORM -->
+            <form
+                class="auth-form login-form"
+                id="login-form"
+                autocomplete="on"
+            >
+
+                <label for="login-email" data-auth-i18n="login.email.label">
+                    Էլեկտրոնային փոստի հասցե
+                </label>
+
+                <input
+                    type="email"
+                    id="login-email"
+                    name="email"
+                    placeholder="example@email.com"
+                    autocomplete="username"
+                    required
+                >
+
+                <label for="login-password" data-auth-i18n="login.password.label">
+                    Գաղտնաբառ
+                </label>
+
+                <input
+                    type="password"
+                    id="login-password"
+                    name="password"
+                    placeholder="Մուտքագրիր գաղտնաբառը" data-auth-i18n-placeholder="login.password.placeholder"
+                    autocomplete="current-password"
+                    required
+                >
+
+                <div class="form-options">
+
+                    <label class="remember">
+
+                        <input
+                            type="checkbox"
+                            id="remember-me"
+                            name="remember"
+                        >
+
+                        <span data-auth-i18n="login.remember">Հիշել ինձ</span>
+
+                    </label>
+
+                    <a href="#" id="forgot-password" data-auth-i18n="login.forgot">
+                        Մոռացե՞լ ես գաղտնաբառը
+                    </a>
+
+                </div>
+
+                <button
+                    type="submit"
+                    class="auth-button"
+                    id="login-button"
+                >
+                    <span class="button-text" data-auth-i18n="login.submit">ՄՈՒՏՔ ԳՈՐԾԵԼ</span>
+                    <span>→</span>
+                </button>
+
+            </form>
+
+            <!-- REGISTER FORM -->
+            <form
+                class="auth-form register-form"
+                id="register-form"
+                autocomplete="on"
+            >
+
+                <label for="register-name" data-auth-i18n="register.name.label">
+                    Անուն
+                </label>
+
+                <input
+                    type="text"
+                    id="register-name"
+                    name="name"
+                    placeholder="Մուտքագրիր անունդ" data-auth-i18n-placeholder="register.name.placeholder"
+                    autocomplete="name"
+                    minlength="2"
+                    maxlength="50"
+                    required
+                >
+
+                <label for="register-email" data-auth-i18n="register.email.label">
+                    Էլեկտրոնային փոստի հասցե
+                </label>
+
+                <input
+                    type="email"
+                    id="register-email"
+                    name="email"
+                    placeholder="example@email.com"
+                    autocomplete="email"
+                    required
+                >
+
+                <label for="register-password" data-auth-i18n="register.password.label">
+                    Գաղտնաբառ
+                </label>
+
+                <input
+                    type="password"
+                    id="register-password"
+                    name="password"
+                    placeholder="Ստեղծիր գաղտնաբառ" data-auth-i18n-placeholder="register.password.placeholder"
+                    autocomplete="new-password"
+                    minlength="8"
+                    required
+                >
+
+                <label for="confirm-password" data-auth-i18n="register.confirm.label">
+                    Հաստատիր գաղտնաբառը
+                </label>
+
+                <input
+                    type="password"
+                    id="confirm-password"
+                    name="confirmPassword"
+                    placeholder="Կրկին մուտքագրիր գաղտնաբառը" data-auth-i18n-placeholder="register.confirm.placeholder"
+                    autocomplete="new-password"
+                    minlength="8"
+                    required
+                >
+
+                <button
+                    type="submit"
+                    class="auth-button"
+                    id="register-button"
+                >
+                    <span class="button-text" data-auth-i18n="register.submit">ԳՐԱՆՑՎԵԼ</span>
+                    <span>→</span>
+                </button>
+
+            </form>
+
+            <!-- FORGOT PASSWORD PANEL -->
+            <section
+                class="password-reset-panel"
+                id="password-reset-panel"
+                aria-labelledby="password-reset-title"
+                hidden
+            >
+                <h2 id="password-reset-title" data-auth-i18n="password.reset.title">Գաղտնաբառի վերականգնում</h2>
+                <p
+                    id="password-reset-description"
+                    data-auth-i18n="password.reset.description"
+                >Մուտքագրիր էլեկտրոնային փոստիդ հասցեն՝ վերականգնման կոդ ստանալու համար։</p>
+
+                <form
+                    class="auth-form password-reset-form"
+                    id="password-reset-request-form"
+                    autocomplete="on"
+                >
+                    <label for="password-reset-request-email" data-auth-i18n="password.reset.email">
+                        Էլեկտրոնային փոստի հասցե
+                    </label>
+                    <input
+                        type="email"
+                        id="password-reset-request-email"
+                        name="email"
+                        maxlength="320"
+                        placeholder="example@email.com"
+                        autocomplete="email"
+                        required
+                    >
+
+                    <button type="submit" class="auth-button" id="password-reset-send-button">
+                        <span class="button-text" data-auth-i18n="password.reset.send">ՈՒՂԱՐԿԵԼ ԿՈԴԸ</span>
+                        <span>→</span>
+                    </button>
+                </form>
+
+                <form
+                    class="auth-form password-reset-form"
+                    id="password-reset-complete-form"
+                    autocomplete="on"
+                    hidden
+                >
+                    <p class="password-reset-email-display">
+                        <span data-auth-i18n="password.reset.email">Էլեկտրոնային փոստի հասցե</span>:
+                        <strong id="password-reset-email-display"></strong>
+                    </p>
+
+                    <label for="password-reset-code" data-auth-i18n="password.reset.code">
+                        8-նիշ վերականգնման կոդ
+                    </label>
+                    <input
+                        type="text"
+                        id="password-reset-code"
+                        name="code"
+                        inputmode="numeric"
+                        pattern="[0-9]{8}"
+                        minlength="8"
+                        maxlength="8"
+                        autocomplete="one-time-code"
+                        autocapitalize="off"
+                        spellcheck="false"
+                        required
+                    >
+
+                    <label for="password-reset-new-password" data-auth-i18n="password.reset.newPassword">
+                        Նոր գաղտնաբառ
+                    </label>
+                    <input
+                        type="password"
+                        id="password-reset-new-password"
+                        name="newPassword"
+                        minlength="8"
+                        maxlength="128"
+                        autocomplete="new-password"
+                        required
+                    >
+
+                    <label for="password-reset-confirm-password" data-auth-i18n="password.reset.confirmPassword">
+                        Հաստատիր նոր գաղտնաբառը
+                    </label>
+                    <input
+                        type="password"
+                        id="password-reset-confirm-password"
+                        name="confirmPassword"
+                        minlength="8"
+                        maxlength="128"
+                        autocomplete="new-password"
+                        required
+                    >
+
+                    <button type="submit" class="auth-button" id="password-reset-submit-button">
+                        <span class="button-text" data-auth-i18n="password.reset.submit">ՓՈԽԵԼ ԳԱՂՏՆԱԲԱՌԸ</span>
+                        <span>→</span>
+                    </button>
+
+                    <button
+                        type="button"
+                        class="password-reset-link"
+                        id="password-reset-change-email"
+                        data-auth-i18n="password.reset.changeEmail"
+                    >Փոխել էլեկտրոնային փոստը</button>
+                </form>
+
+                <button
+                    type="button"
+                    class="password-reset-link password-reset-back"
+                    id="password-reset-back"
+                    data-auth-i18n="password.reset.back"
+                >Վերադառնալ մուտք</button>
+            </section>
+            <!-- AUTH STATUS -->
+            <div
+                id="auth-message"
+                role="status"
+                aria-live="polite"
+                hidden
+            ></div>
+            <button
+                type="button"
+                id="resend-verification-button"
+                class="password-reset-link resend-verification-button"
+                hidden
+            ></button>
+
+            <!-- SECURITY -->
+            <div class="security">
+
+                <span>◆</span>
+                <span data-auth-i18n="security.message">Քո տվյալները պաշտպանված են և անվտանգ։</span>
+
+            </div>
+
+        </section>
+
+        <!-- FOOTER -->
+        <footer data-auth-i18n="footer.rights">
+            © 2027 ZENIX NOVA. ALL RIGHTS RESERVED.
+        </footer>
+
+    </main>
+
+    <!-- ZENIX LANGUAGE FILES -->
+    <script src="./ZENIX-LANGUAGE/languages/hy.js"></script>
+    <script src="./ZENIX-LANGUAGE/languages/en.js"></script>
+    <script src="./ZENIX-LANGUAGE/languages/ru.js"></script>
+
+    <!-- ZENIX LANGUAGE MODULES -->
+    <script src="./ZENIX-LANGUAGE/js/language.js"></script>
+    <script src="./ZENIX-LANGUAGE/js/translations.js"></script>
+
+    <script src="cods.js" defer></script>
+
+</body>
+</html>
