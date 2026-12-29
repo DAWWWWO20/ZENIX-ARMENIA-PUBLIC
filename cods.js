@@ -1,4 +1,4 @@
-﻿// ==========================================
+// ==========================================
 // ZENIX CONFIG
 // ==========================================
 
@@ -827,6 +827,11 @@ const imageGenerationButtonLabel =
 const imageGenerationStatus =
     document.getElementById("imageGenerationStatus");
 
+const imageGenerationStatusMessage =
+    imageGenerationStatus?.querySelector(
+        ".zenix-image-generation-status__message"
+    );
+
 const imageGenerationDismissBtn =
     document.getElementById("imageGenerationDismissBtn");
 
@@ -1169,9 +1174,28 @@ function updateImageGenerationUI() {
         imageGenerationButtonLabel.textContent = buttonText;
     }
 
+    const imageGenerationIsActive = Boolean(
+        record &&
+        sameChat &&
+        ["SUBMITTING", "IN_PROGRESS"].includes(record.status)
+    );
+
+    if (imageGenerationStatusMessage) {
+        imageGenerationStatusMessage.textContent = statusText;
+    }
+
     if (imageGenerationStatus) {
-        imageGenerationStatus.textContent = statusText;
         imageGenerationStatus.hidden = !statusText;
+
+        imageGenerationStatus.classList.toggle(
+            "is-generating",
+            imageGenerationIsActive
+        );
+
+        imageGenerationStatus.setAttribute(
+            "aria-busy",
+            String(imageGenerationIsActive)
+        );
     }
 
     if (imageGenerationDismissBtn) {

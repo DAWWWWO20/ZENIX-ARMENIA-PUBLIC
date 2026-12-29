@@ -16918,11 +16918,114 @@ html[data-theme="light"] .zenix-message-attachment-action {
 }
 
 .zenix-image-generation-status {
+    display: flex;
+    align-items: center;
+    gap: 11px;
     min-width: 0;
-    flex: 1 1 180px;
-    color: #91b7c7;
+    flex: 1 1 100%;
+    box-sizing: border-box;
+    padding: 11px 14px;
+    border: 1px solid rgba(76, 197, 239, .28);
+    border-radius: 14px;
+    background: linear-gradient(
+        120deg,
+        rgba(8, 32, 61, .94),
+        rgba(16, 25, 61, .92)
+    );
+    color: #c6e9f8;
     font-size: 12px;
-    line-height: 1.45;
+    line-height: 1.55;
+    transition:
+        border-color .25s ease,
+        box-shadow .25s ease,
+        background .25s ease;
+}
+
+.zenix-image-generation-status__message {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.zenix-image-generation-status__spinner {
+    display: none;
+    flex: 0 0 16px;
+    width: 16px;
+    height: 16px;
+    box-sizing: border-box;
+    border: 2px solid rgba(104, 199, 255, .22);
+    border-top-color: #69d5ff;
+    border-right-color: #9b87ff;
+    border-radius: 50%;
+}
+
+.zenix-image-generation-status__brand {
+    flex: 0 0 auto;
+    padding: 5px 9px;
+    border: 1px solid rgba(92, 177, 255, .3);
+    border-radius: 999px;
+    background: rgba(31, 101, 177, .16);
+    color: #8edcff;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: .13em;
+}
+
+.zenix-image-generation-status.is-generating {
+    border-color: rgba(76, 190, 255, .78);
+    background: linear-gradient(
+        120deg,
+        rgba(8, 48, 83, .96),
+        rgba(22, 34, 82, .96)
+    );
+    color: #e3f7ff;
+    box-shadow:
+        inset 0 0 0 1px rgba(81, 184, 255, .12),
+        0 0 15px rgba(37, 153, 255, .18);
+    animation: zenix-image-status-glow 2.8s ease-in-out infinite;
+}
+
+.zenix-image-generation-status.is-generating
+.zenix-image-generation-status__spinner {
+    display: block;
+    animation: zenix-image-status-spin .9s linear infinite;
+}
+
+.zenix-image-generation-status.is-generating
+.zenix-image-generation-status__brand {
+    border-color: rgba(102, 202, 255, .55);
+    background: rgba(48, 132, 210, .2);
+    color: #b5edff;
+}
+
+@keyframes zenix-image-status-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@keyframes zenix-image-status-glow {
+    0%, 100% {
+        box-shadow:
+            inset 0 0 0 1px rgba(81, 184, 255, .1),
+            0 0 11px rgba(37, 153, 255, .14);
+    }
+    50% {
+        box-shadow:
+            inset 0 0 0 1px rgba(81, 184, 255, .2),
+            0 0 21px rgba(37, 153, 255, .28);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .zenix-image-generation-status.is-generating {
+        animation: none;
+    }
+
+    .zenix-image-generation-status.is-generating
+    .zenix-image-generation-status__spinner {
+        animation: none;
+    }
 }
 
 .zenix-image-generation-dismiss {

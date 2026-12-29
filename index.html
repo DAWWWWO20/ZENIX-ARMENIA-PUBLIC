@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="hy" dir="ltr">
 <head>
     <meta charset="UTF-8">
@@ -284,7 +284,21 @@
         </svg>
         <span id="imageGenerationButtonLabel">Նկար ստեղծել</span>
     </button>
-    <span id="imageGenerationStatus" class="zenix-image-generation-status" role="status" aria-live="polite" hidden></span>
+    <div
+    id="imageGenerationStatus"
+    class="zenix-image-generation-status"
+    role="status"
+    aria-live="polite"
+    aria-atomic="true"
+    hidden>
+    <span
+        class="zenix-image-generation-status__spinner"
+        aria-hidden="true"></span>
+    <span class="zenix-image-generation-status__message"></span>
+    <span
+        class="zenix-image-generation-status__brand"
+        aria-hidden="true">ZENIX</span>
+</div>
     <button id="imageGenerationDismissBtn" class="zenix-image-generation-dismiss" type="button" hidden>Մաքրել սպասող հարցումը</button>
 </div>
 
