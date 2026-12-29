@@ -8,6 +8,9 @@
 const lockfile = require("proper-lockfile");
 const os = require("os");
     const crypto = require("crypto");
+const { createRenderPasswordResetService } = require("./render-password-reset-service");
+const { createRenderGmailBridgeSender } = require("./render-gmail-bridge");
+const sendGmailBridgeEmail = createRenderGmailBridgeSender();
     const express = require("express");
 const nodemailer = require("nodemailer");
 const {
@@ -1606,6 +1609,14 @@ function createVerificationEmail({ name, email, token } = {}) {
         };
     }
 
+async function sendApplicationEmail(payload) {
+    if (IS_ONLINE_ENVIRONMENT) {
+        return sendGmailBridgeEmail(payload);
+    }
+
+    return sendGmailEmail(payload);
+}
+
     const USERS_DIR = path.join(MEMORY_DIR, "users");
     const USERS_FILE = path.join(MEMORY_DIR, "users.json");
 
@@ -2379,7 +2390,7 @@ async function createNewUserInDatabase(name, email, password, verification = nul
     }
 
 
-    function requireAuth(req, res, next) {
+    async function requireAuth(req, res, next) {
         const authorization = req.headers.authorization || "";
 
         if (!authorization.startsWith("Bearer ")) {
@@ -2426,6 +2437,45 @@ async function createNewUserInDatabase(name, email, password, verification = nul
                     });
                 }
 
+            } catch (error) {
+                console.error(
+                    "AUTH TOKEN VERSION CHECK ERROR:",
+                    error.message
+                );
+
+                return res.status(503).json({
+                    error: "AUTHENTICATION_TEMPORARILY_UNAVAILABLE"
+                });
+            }
+        }
+
+        if (IS_ONLINE_ENVIRONMENT) {
+            try {
+                if (!dbPool) {
+                    throw new Error("DATABASE_NOT_AVAILABLE");
+                }
+
+                const versionResult = await dbPool.query(
+                    `SELECT auth_token_version
+                     FROM public.zenix_users
+                     WHERE id = $1
+                     LIMIT 1`,
+                    [user.userId]
+                );
+
+                const currentVersion = versionResult.rowCount === 1
+                    ? Number(versionResult.rows[0].auth_token_version)
+                    : null;
+
+                if (
+                    !Number.isSafeInteger(currentVersion) ||
+                    currentVersion < 0 ||
+                    currentVersion !== user.authTokenVersion
+                ) {
+                    return res.status(401).json({
+                        error: "INVALID_AUTH_TOKEN"
+                    });
+                }
             } catch (error) {
                 console.error(
                     "AUTH TOKEN VERSION CHECK ERROR:",
@@ -2886,7 +2936,7 @@ function saveUserHistory(userId, history) {
                 );
 
             try {
-                await sendGmailEmail(verificationEmail);
+                await sendApplicationEmail(verificationEmail);
             } catch (emailError) {
                 console.error(
                     "VERIFICATION EMAIL SEND ERROR:",
@@ -2961,7 +3011,8 @@ function saveUserHistory(userId, history) {
                         email,
                         password_salt,
                         password_hash,
-                        email_verification_status
+                        email_verification_status,
+                        auth_token_version
                      FROM public.zenix_users
                      WHERE lower(btrim(email)) = $1
                      LIMIT 1`,
@@ -2977,7 +3028,8 @@ function saveUserHistory(userId, history) {
                         email: row.email,
                         passwordSalt: row.password_salt,
                         passwordHash: row.password_hash,
-                        emailVerificationStatus: row.email_verification_status
+                        emailVerificationStatus: row.email_verification_status,
+                        authTokenVersion: Number(row.auth_token_version ?? 0)
                     };
                 }
 
@@ -3365,7 +3417,7 @@ function saveUserHistory(userId, history) {
 
             if (emailToSend) {
                 try {
-                    await sendGmailEmail(emailToSend);
+                    await sendApplicationEmail(emailToSend);
                 } catch (emailError) {
                     console.error(
                         "VERIFICATION RESEND EMAIL SEND ERROR:",
@@ -3505,6 +3557,41 @@ function createPasswordResetEmail({ name, email, code } = {}) {
         idempotencyKey: "zenix-password-reset-" + codeHash
     };
 }
+
+function getRenderPasswordResetClientIp(req) {
+    const net = require("node:net");
+    const cloudflareIp = req.headers?.["cf-connecting-ip"];
+
+    // Public Render web-service requests pass through Render's Cloudflare edge.
+    // Accept only one syntactically valid CF-Connecting-IP address.
+    if (typeof cloudflareIp === "string") {
+        const candidate = cloudflareIp.trim();
+        if (net.isIP(candidate)) {
+            return candidate;
+        }
+    }
+
+    // Never trust True-Client-IP or X-Forwarded-For as caller-supplied fallbacks.
+    // If the edge header is missing/invalid, use the proxy socket address.
+    return typeof req.socket?.remoteAddress === "string"
+        ? req.socket.remoteAddress
+        : "unknown";
+}
+
+const renderPasswordResetService = IS_ONLINE_ENVIRONMENT
+    ? createRenderPasswordResetService({
+        dbPool,
+        authSecret: AUTH_SECRET,
+        hashPassword,
+        createPasswordResetEmail,
+        sendEmail: sendGmailBridgeEmail,
+        codeLifetimeMs: PASSWORD_RESET_CODE_LIFETIME_MS,
+        resendCooldownMs: PASSWORD_RESET_RESEND_COOLDOWN_MS,
+        maxAttempts: PASSWORD_RESET_MAX_ATTEMPTS,
+        ipWindowMs: PASSWORD_RESET_IP_WINDOW_MS,
+        ipMaxRequests: PASSWORD_RESET_IP_MAX_REQUESTS
+    })
+    : null;
 
 function savePasswordResetRateLimitRecords(file, records) {
     let tempFile = null;
@@ -3668,15 +3755,26 @@ app.post("/api/forgot-password", async (req, res) => {
         messageCode: "PASSWORD_RESET_REQUEST_ACCEPTED"
     };
 
-    // Neon support requires a separate database migration.
-    if (IS_ONLINE_ENVIRONMENT) {
-        return res.status(503).json({
-            success: false,
-            error: "PASSWORD_RESET_UNAVAILABLE"
-        });
-    }
-
     try {
+        if (IS_ONLINE_ENVIRONMENT) {
+            const { email } = req.body || {};
+            if (typeof email !== "string" || email.length > 320) {
+                return res.status(400).json({ success: false, error: "INVALID_EMAIL" });
+            }
+
+            const normalizedEmail = email.trim().toLowerCase();
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+                return res.status(400).json({ success: false, error: "INVALID_EMAIL" });
+            }
+
+            await renderPasswordResetService.requestPasswordReset(
+                normalizedEmail,
+                getRenderPasswordResetClientIp(req)
+            );
+
+            return res.status(200).json(genericResponse);
+        }
+
         const ipAllowed =
             await consumePasswordResetIpRateLimit(req);
 
@@ -3784,7 +3882,7 @@ app.post("/api/forgot-password", async (req, res) => {
 
         if (emailToSend) {
             try {
-                await sendGmailEmail(emailToSend);
+                await sendApplicationEmail(emailToSend);
             } catch (emailError) {
                 console.error(
                     "PASSWORD RESET EMAIL SEND ERROR:",
@@ -3813,14 +3911,47 @@ app.post("/api/forgot-password", async (req, res) => {
 // ==========================================
 
 app.post("/api/reset-password", async (req, res) => {
-    if (IS_ONLINE_ENVIRONMENT) {
-        return res.status(503).json({
-            success: false,
-            error: "PASSWORD_RESET_UNAVAILABLE"
-        });
-    }
-
     try {
+        if (IS_ONLINE_ENVIRONMENT) {
+            const { email, code, newPassword } = req.body || {};
+
+            if (typeof email !== "string" || email.length > 320) {
+                return res.status(400).json({ success: false, error: "INVALID_EMAIL" });
+            }
+            const normalizedEmail = email.trim().toLowerCase();
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+                return res.status(400).json({ success: false, error: "INVALID_EMAIL" });
+            }
+            if (typeof code !== "string" || !/^\d{8}$/.test(code)) {
+                return res.status(400).json({ success: false, error: "INVALID_OR_EXPIRED_RESET_CODE" });
+            }
+            if (typeof newPassword !== "string" || newPassword.length < 8 || newPassword.length > 128) {
+                return res.status(400).json({ success: false, error: "INVALID_PASSWORD" });
+            }
+
+            const resetResult = await renderPasswordResetService.completePasswordReset({
+                email: normalizedEmail,
+                code,
+                newPassword,
+                clientIp: getRenderPasswordResetClientIp(req)
+            });
+
+            if (resetResult.rateLimited) {
+                return res.status(429).json({ success: false, error: "TOO_MANY_REQUESTS" });
+            }
+            if (!resetResult.completed) {
+                return res.status(400).json({
+                    success: false,
+                    error: "INVALID_OR_EXPIRED_RESET_CODE"
+                });
+            }
+
+            return res.status(200).json({
+                success: true,
+                messageCode: "PASSWORD_RESET_COMPLETED"
+            });
+        }
+
         const ipAllowed =
             await consumePasswordResetIpRateLimit(req);
 
