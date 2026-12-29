@@ -1,0 +1,244 @@
+/* =================================================
+   ZENIX NOVA — NEW YEAR LIGHTS & SNOW
+   Seasonal decoration only. No layout or JS changes.
+================================================= */
+
+.zenix-newyear-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1100;
+    pointer-events: none;
+    overflow: hidden;
+    contain: layout paint;
+}
+
+.zenix-newyear-lights {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 42px;
+}
+
+.zenix-newyear-lights::before {
+    content: "";
+    position: absolute;
+    top: -13px;
+    left: -2%;
+    width: 104%;
+    height: 43px;
+    border-bottom: 1px solid rgba(255, 221, 155, .65);
+    border-radius: 0 0 50% 50%;
+    filter: drop-shadow(0 2px 5px rgba(255, 195, 85, .35));
+}
+
+.zenix-newyear-lights span {
+    position: absolute;
+    display: block;
+    width: 8px;
+    height: 11px;
+    border-radius: 50% 50% 45% 45%;
+    background: var(--zy-bulb);
+    box-shadow: 0 0 6px var(--zy-bulb), 0 0 13px var(--zy-bulb);
+    animation: zenixHolidayFlicker 2.4s ease-in-out infinite;
+}
+
+.zenix-newyear-lights span:nth-child(1) {
+    left: 4%; top: 15px; --zy-bulb: #ff5268; animation-delay: -.4s;
+}
+.zenix-newyear-lights span:nth-child(2) {
+    left: 12%; top: 20px; --zy-bulb: #ffd166; animation-delay: -1.3s;
+}
+.zenix-newyear-lights span:nth-child(3) {
+    left: 20%; top: 24px; --zy-bulb: #55e6a5; animation-delay: -.8s;
+}
+.zenix-newyear-lights span:nth-child(4) {
+    left: 28%; top: 27px; --zy-bulb: #55dfff; animation-delay: -1.8s;
+}
+.zenix-newyear-lights span:nth-child(5) {
+    left: 36%; top: 29px; --zy-bulb: #ff5268; animation-delay: -.2s;
+}
+.zenix-newyear-lights span:nth-child(6) {
+    left: 44%; top: 30px; --zy-bulb: #ffd166; animation-delay: -1.1s;
+}
+.zenix-newyear-lights span:nth-child(7) {
+    left: 52%; top: 29px; --zy-bulb: #55e6a5; animation-delay: -1.6s;
+}
+.zenix-newyear-lights span:nth-child(8) {
+    left: 60%; top: 27px; --zy-bulb: #55dfff; animation-delay: -.6s;
+}
+.zenix-newyear-lights span:nth-child(9) {
+    left: 68%; top: 24px; --zy-bulb: #ff5268; animation-delay: -1.5s;
+}
+.zenix-newyear-lights span:nth-child(10) {
+    left: 76%; top: 20px; --zy-bulb: #ffd166; animation-delay: -.9s;
+}
+.zenix-newyear-lights span:nth-child(11) {
+    left: 84%; top: 17px; --zy-bulb: #55e6a5; animation-delay: -1.9s;
+}
+.zenix-newyear-lights span:nth-child(12) {
+    left: 92%; top: 14px; --zy-bulb: #55dfff; animation-delay: -.3s;
+}
+
+@keyframes zenixHolidayFlicker {
+    0%, 100% {
+        opacity: .65;
+        filter: brightness(.85);
+    }
+    45% {
+        opacity: 1;
+        filter: brightness(1.5);
+    }
+    55% {
+        opacity: .42;
+        filter: brightness(.7);
+    }
+    70% {
+        opacity: 1;
+        filter: brightness(1.3);
+    }
+}
+
+/* Falling snowflakes */
+.zenix-newyear-snow {
+    position: absolute;
+    inset: 0;
+}
+
+.zenix-newyear-snow span {
+    position: absolute;
+    top: -35px;
+    color: rgba(231, 248, 255, .78);
+    font-size: 19px;
+    line-height: 1;
+    text-shadow: 0 0 9px rgba(115, 219, 255, .65);
+    opacity: 0;
+    animation: zenixHolidaySnow 17s linear infinite;
+}
+
+.zenix-newyear-snow span:nth-child(1) {
+    left: 7%; font-size: 15px; animation-duration: 19s;
+    animation-delay: -8s; --zy-drift: 42px;
+}
+.zenix-newyear-snow span:nth-child(2) {
+    left: 19%; font-size: 21px; animation-duration: 16s;
+    animation-delay: -3s; --zy-drift: -35px;
+}
+.zenix-newyear-snow span:nth-child(3) {
+    left: 34%; font-size: 13px; animation-duration: 22s;
+    animation-delay: -13s; --zy-drift: 48px;
+}
+.zenix-newyear-snow span:nth-child(4) {
+    left: 48%; font-size: 20px; animation-duration: 18s;
+    animation-delay: -6s; --zy-drift: -42px;
+}
+.zenix-newyear-snow span:nth-child(5) {
+    left: 63%; font-size: 16px; animation-duration: 21s;
+    animation-delay: -15s; --zy-drift: 35px;
+}
+.zenix-newyear-snow span:nth-child(6) {
+    left: 76%; font-size: 22px; animation-duration: 17s;
+    animation-delay: -10s; --zy-drift: -30px;
+}
+.zenix-newyear-snow span:nth-child(7) {
+    left: 88%; font-size: 14px; animation-duration: 23s;
+    animation-delay: -5s; --zy-drift: 40px;
+}
+.zenix-newyear-snow span:nth-child(8) {
+    left: 96%; font-size: 18px; animation-duration: 20s;
+    animation-delay: -17s; --zy-drift: -38px;
+}
+
+@keyframes zenixHolidaySnow {
+    0% {
+        transform: translate3d(0, -8vh, 0) rotate(0deg);
+        opacity: 0;
+    }
+    12% { opacity: .72; }
+    85% { opacity: .58; }
+    100% {
+        transform: translate3d(var(--zy-drift, 30px), 112vh, 0) rotate(360deg);
+        opacity: 0;
+    }
+}
+
+/* Tiny festive lights above the ZENIX logos */
+.sidebar .zenix-logo-mark,
+.auth-container .brand .logo {
+    position: relative;
+}
+
+.sidebar .zenix-logo-mark::before,
+.auth-container .brand .logo::before {
+    content: "";
+    position: absolute;
+    top: -7px;
+    left: 9px;
+    right: 9px;
+    height: 6px;
+    border-radius: 10px;
+    background:
+        radial-gradient(circle at 8% 50%, #ff5268 0 2px, transparent 3px),
+        radial-gradient(circle at 36% 50%, #ffd166 0 2px, transparent 3px),
+        radial-gradient(circle at 64% 50%, #55e6a5 0 2px, transparent 3px),
+        radial-gradient(circle at 92% 50%, #55dfff 0 2px, transparent 3px);
+    filter: drop-shadow(0 0 4px rgba(255, 222, 150, .8));
+    animation: zenixHolidayFlicker 2.8s ease-in-out infinite;
+    pointer-events: none;
+}
+
+.sidebar .zenix-logo-mark::after,
+.auth-container .brand .logo::after {
+    content: "\2726";
+    position: absolute;
+    top: -14px;
+    right: -8px;
+    color: #ffe7a6;
+    font-size: 14px;
+    text-shadow: 0 0 6px #ffd166, 0 0 13px #ffbd52;
+    animation: zenixHolidayTwinkle 2.2s ease-in-out infinite;
+    pointer-events: none;
+}
+
+@keyframes zenixHolidayTwinkle {
+    0%, 100% { opacity: .55; transform: scale(.85) rotate(-12deg); }
+    50% { opacity: 1; transform: scale(1.2) rotate(12deg); }
+}
+
+/* Mobile: fewer snowflakes and smaller bulbs */
+@media (max-width: 600px) {
+    .zenix-newyear-lights span {
+        width: 6px;
+        height: 9px;
+    }
+
+    .zenix-newyear-snow span:nth-child(7),
+    .zenix-newyear-snow span:nth-child(8) {
+        display: none;
+    }
+
+    .zenix-newyear-snow span {
+        font-size: 14px;
+    }
+}
+
+/* Respect reduced-motion accessibility settings */
+@media (prefers-reduced-motion: reduce) {
+    .zenix-newyear-snow span {
+        display: none;
+    }
+
+    .zenix-newyear-lights span,
+    .sidebar .zenix-logo-mark::before,
+    .sidebar .zenix-logo-mark::after,
+    .auth-container .brand .logo::before,
+    .auth-container .brand .logo::after {
+        animation: none !important;
+    }
+}
+
+@media print {
+    .zenix-newyear-overlay {
+        display: none !important;
+    }
+}
