@@ -154,6 +154,21 @@ async function getRequestPaths(identity) {
         throw fail("CHAT_REQUEST_USER_PATH_INVALID");
     }
 
+    const existingUserDirectory = await lstatOrNull(userDirectory);
+
+    if (!existingUserDirectory) {
+        try {
+            await fsp.mkdir(userDirectory, {
+                recursive: false,
+                mode: 0o700
+            });
+        } catch (error) {
+            if (error?.code !== "EEXIST") {
+                throw error;
+            }
+        }
+    }
+
     await assertRealDirectory(
         userDirectory,
         "CHAT_REQUEST_USER_DIRECTORY_INVALID"
