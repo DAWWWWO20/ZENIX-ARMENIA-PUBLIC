@@ -741,6 +741,20 @@ function createImageProviderRegistryEnvironment(options = {}) {
         environment.ZENIX_IMAGE_PROVIDER_OPENAI_ENABLED = "false";
     }
 
+
+    if (options.cloudflareOnly === true) {
+        environment.ZENIX_IMAGE_PROVIDER_CLOUDFLARE_ENABLED = "true";
+
+        environment.ZENIX_AI_HORDE_API_KEY = "";
+        environment.ZENIX_IMAGE_PROVIDER_AI_HORDE_ENABLED = "false";
+        environment.ZENIX_IMAGE_PROVIDER_POLLINATIONS_ENABLED = "false";
+
+        environment.ZENIX_IMAGE_PAID_PROVIDER_APPROVAL = "";
+        environment.ZENIX_IMAGE_PROVIDER_GEMINI_ENABLED = "false";
+        environment.ZENIX_IMAGE_PROVIDER_FAL_ENABLED = "false";
+        environment.ZENIX_IMAGE_PROVIDER_REPLICATE_ENABLED = "false";
+        environment.ZENIX_IMAGE_PROVIDER_OPENAI_ENABLED = "false";
+    }
     return environment;
 }
 
@@ -793,6 +807,7 @@ function createImageGenerationService(options = {}) {
         apiToken,
         aiHordeApiKey: options.aiHordeApiKey,
         userCredentialsOnly: options.userCredentialsOnly === true,
+        cloudflareOnly: options.cloudflareOnly === true,
         allowSharedPollinationsFallback: sharedPollinationsFallbackEnabled,
         pollinationsCooldownStore
     });
@@ -1475,6 +1490,7 @@ function createImageGenerationService(options = {}) {
 
 module.exports = {
     createImageGenerationService,
+    createImageProviderRegistryEnvironment,
     decodeImageOutput,
     validateImageSignature,
     transliterateRomanizedArmenian,
