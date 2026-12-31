@@ -9,6 +9,21 @@ function makeError(code, status = 503) {
     return error;
 }
 
+function isValidCloudflareCredentials(credentials) {
+    return Boolean(
+        credentials &&
+        typeof credentials === "object" &&
+        !Array.isArray(credentials) &&
+        typeof credentials.accountId === "string" &&
+        /^[a-f0-9]{32}$/i.test(credentials.accountId) &&
+        typeof credentials.apiToken === "string" &&
+        credentials.apiToken === credentials.apiToken.trim() &&
+        credentials.apiToken.length >= 8 &&
+        credentials.apiToken.length <= 4096 &&
+        !/[\u0000-\u001f\u007f]/.test(credentials.apiToken)
+    );
+}
+
 function createUserImageGenerationServiceResolver(dependencies = {}) {
     if (!dependencies || typeof dependencies !== "object" || Array.isArray(dependencies)) {
         throw new TypeError("INVALID_USER_IMAGE_SERVICE_RESOLVER_DEPENDENCIES");
@@ -61,24 +76,40 @@ function createUserImageGenerationServiceResolver(dependencies = {}) {
             }
             aiHordeApiKey = candidate.trim();
         }
-        if (!credentials) {
-            throw makeError("IMAGE_GENERATION_USER_CLOUDFLARE_CREDENTIALS_REQUIRED", 403);
-        }
+        let selectedCloudflareCredentials = credentials;
 
-        if (
-            typeof credentials.accountId !== "string" ||
-            !/^[a-f0-9]{32}$/i.test(credentials.accountId) ||
-            typeof credentials.apiToken !== "string" ||
-            !credentials.apiToken.trim()
-        ) {
+        // Personal credentials have priority. Shared Render credentials are used
+        // only when this user has not configured personal Cloudflare credentials.
+        if (credentials === null || credentials === undefined) {
+            let sharedCredentials = null;
+
+            if (typeof dependencies.getCloudflareCredentials === "function") {
+                try {
+                    sharedCredentials = await dependencies.getCloudflareCredentials();
+                } catch {
+                    throw makeError("IMAGE_GENERATION_CLOUDFLARE_CREDENTIALS_UNAVAILABLE", 503);
+                }
+            }
+
+            if (sharedCredentials === null || sharedCredentials === undefined) {
+                throw makeError("IMAGE_GENERATION_USER_CLOUDFLARE_CREDENTIALS_REQUIRED", 503);
+            }
+
+            if (!isValidCloudflareCredentials(sharedCredentials)) {
+                throw makeError("IMAGE_GENERATION_CLOUDFLARE_CREDENTIALS_INVALID", 503);
+            }
+
+            selectedCloudflareCredentials = sharedCredentials;
+        } else if (!isValidCloudflareCredentials(credentials)) {
+            // Do not hide invalid personal credentials by silently falling back.
             throw makeError("IMAGE_GENERATION_USER_CLOUDFLARE_CREDENTIALS_INVALID", 403);
         }
 
-        // Online requests get a fresh service instance with only this user's credentials.
-        // No process.env credential fallback and no cross-user service cache is used.
+        // Each online request gets a fresh service instance. The selected key is
+        // either this user's personal key or the explicitly configured shared key.
         const serviceOptions = {
-            accountId: credentials.accountId,
-            apiToken: credentials.apiToken,
+            accountId: selectedCloudflareCredentials.accountId,
+            apiToken: selectedCloudflareCredentials.apiToken,
             userCredentialsOnly: true
         };
         if (aiHordeApiKey) serviceOptions.aiHordeApiKey = aiHordeApiKey;
