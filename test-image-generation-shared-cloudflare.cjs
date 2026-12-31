@@ -1,4 +1,5 @@
 "use strict";
+
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -14,29 +15,61 @@ const {
     createImageProviderRegistry
 } = require("./image-provider-registry");
 
-const accountId = "a".repeat(32);
+const accountId = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 const apiToken = "test-cloudflare-token-123456";
-const credentials = { accountId, apiToken };
+const sharedCredentials = { accountId, apiToken };
+const personalAccountId = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+const personalApiToken = "personal-cloudflare-token-123456";
 const read = file => fs.readFileSync(path.join(__dirname, file), "utf8");
 
 function setup(overrides = {}) {
-    const calls = { credentialReads: 0, options: [], local: 0 };
+    const calls = {
+        credentialReads: 0,
+        personalReads: 0,
+        options: [],
+        local: 0
+    };
     const service = { generateImage: async () => ({ ok: true }) };
+    const personalCredentials = overrides.personalCredentials || {};
+    const aiHordeCredentials = overrides.aiHordeCredentials || {};
 
     const resolver = createUserImageGenerationServiceResolver({
         isOnlineEnvironment: () => overrides.online !== false,
         getCurrentUserId: () => overrides.currentUserId || "USER_001",
+
+        getCredentialStore: () => ({
+            getProviderCredentials: async (userId, providerId) => {
+                calls.personalReads++;
+
+                if (providerId === "cloudflare_flux") {
+                    return personalCredentials[userId] || null;
+                }
+
+                if (providerId === "ai_horde") {
+                    return aiHordeCredentials[userId] || null;
+                }
+
+                throw new Error("UNEXPECTED_PROVIDER_ID");
+            }
+        }),
+
         getCloudflareCredentials: () => {
             calls.credentialReads++;
-            if (overrides.readError) throw new Error("SECRET_READ_FAILED");
+
+            if (overrides.readError) {
+                throw new Error("SECRET_READ_FAILED: private-render-secret");
+            }
+
             return Object.prototype.hasOwnProperty.call(overrides, "credentials")
                 ? overrides.credentials
-                : credentials;
+                : sharedCredentials;
         },
+
         createService: options => {
             calls.options.push(options);
             return service;
         },
+
         getLocalService: () => {
             calls.local++;
             return service;
@@ -46,20 +79,30 @@ function setup(overrides = {}) {
     return { resolver, calls, service };
 }
 
-test("Online image requests use the shared Cloudflare credentials", async () => {
+test("Online image requests use shared Render credentials when personal credentials are absent", async () => {
     const { resolver, calls, service } = setup();
+
     assert.strictEqual(await resolver.getImageGenerationService("USER_001"), service);
     assert.equal(calls.credentialReads, 1);
-    assert.deepEqual(calls.options, [{ accountId, apiToken, cloudflareOnly: true }]);
+    assert.deepEqual(calls.options, [{
+        accountId,
+        apiToken,
+        userCredentialsOnly: true
+    }]);
 });
 
-test("Different users retain independent identity checks but use shared credentials", async () => {
+test("Different users keep independent identity checks while using shared credentials when needed", async () => {
     let currentUser = "USER_001";
     const options = [];
+    const store = {
+        getProviderCredentials: async () => null
+    };
+
     const resolver = createUserImageGenerationServiceResolver({
         isOnlineEnvironment: () => true,
         getCurrentUserId: () => currentUser,
-        getCloudflareCredentials: () => credentials,
+        getCredentialStore: () => store,
+        getCloudflareCredentials: () => sharedCredentials,
         createService: value => {
             options.push(value);
             return { generateImage: async () => ({}) };
@@ -75,59 +118,101 @@ test("Different users retain independent identity checks but use shared credenti
     assert.deepEqual(options[0], options[1]);
 });
 
+test("Personal Cloudflare credentials take priority over shared Render credentials", async () => {
+    const { resolver, calls } = setup({
+        personalCredentials: {
+            USER_001: {
+                accountId: personalAccountId,
+                apiToken: personalApiToken
+            }
+        }
+    });
+
+    await resolver.getImageGenerationService("USER_001");
+
+    assert.equal(calls.credentialReads, 0);
+    assert.equal(calls.options[0].accountId, personalAccountId);
+    assert.equal(calls.options[0].apiToken, personalApiToken);
+    assert.equal(calls.options[0].userCredentialsOnly, true);
+});
+
 test("Missing shared credentials fail closed", async () => {
     const { resolver } = setup({ credentials: null });
+
     await assert.rejects(
         resolver.getImageGenerationService("USER_001"),
-        error => error.code === "IMAGE_GENERATION_CLOUDFLARE_CREDENTIALS_REQUIRED" &&
+        error => error.code === "IMAGE_GENERATION_USER_CLOUDFLARE_CREDENTIALS_REQUIRED" &&
             error.status === 503
     );
 });
 
-test("Invalid shared credentials fail closed", async () => {
-    for (const value of [
+test("Invalid shared Cloudflare credentials fail closed", async () => {
+    const invalidValues = [
         { accountId: "invalid", apiToken },
         { accountId, apiToken: "short" },
-        { accountId, apiToken: "bad\ntoken-123456" }
-    ]) {
-        const { resolver } = setup({ credentials: value });
+        { accountId, apiToken: "bad\ntoken-123456" },
+        { accountId, apiToken: " leading-space-token" },
+        { accountId, apiToken: "trailing-space-token " },
+        { accountId, apiToken: "x".repeat(4097) }
+    ];
+
+    for (const value of invalidValues) {
+        const { resolver, calls } = setup({ credentials: value });
+
         await assert.rejects(
             resolver.getImageGenerationService("USER_001"),
-            error => error.code === "IMAGE_GENERATION_CLOUDFLARE_CREDENTIALS_INVALID"
+            error => error.code === "IMAGE_GENERATION_CLOUDFLARE_CREDENTIALS_INVALID" &&
+                error.status === 503
         );
+
+        assert.equal(calls.options.length, 0);
     }
 });
 
 test("Credential environment failures do not expose secret values", async () => {
     const { resolver } = setup({ readError: true });
+
     await assert.rejects(
         resolver.getImageGenerationService("USER_001"),
-        error => error.code === "IMAGE_GENERATION_CLOUDFLARE_CREDENTIALS_UNAVAILABLE"
+        error => error.code === "IMAGE_GENERATION_CLOUDFLARE_CREDENTIALS_UNAVAILABLE" &&
+            !String(error.message).includes("private-render-secret")
     );
 });
 
 test("Mismatched user context is rejected before credential access", async () => {
     const { resolver, calls } = setup({ currentUserId: "USER_002" });
+
     await assert.rejects(
         resolver.getImageGenerationService("USER_001"),
         error => error.code === "IMAGE_GENERATION_USER_CONTEXT_MISMATCH"
     );
+
+    assert.equal(calls.personalReads, 0);
     assert.equal(calls.credentialReads, 0);
 });
 
 test("Local image service retains the existing local path", async () => {
-    const { resolver, calls, service } = setup({ online: false, readError: true });
+    const { resolver, calls, service } = setup({
+        online: false,
+        readError: true
+    });
+
     assert.strictEqual(await resolver.getImageGenerationService("USER_001"), service);
     assert.equal(calls.local, 1);
+    assert.equal(calls.personalReads, 0);
     assert.equal(calls.credentialReads, 0);
 });
 
 test("Invalid user IDs are rejected", async () => {
-    const { resolver } = setup();
+    const { resolver, calls } = setup();
+
     await assert.rejects(
         resolver.getImageGenerationService("invalid"),
         error => error.code === "INVALID_IMAGE_GENERATION_USER"
     );
+
+    assert.equal(calls.personalReads, 0);
+    assert.equal(calls.credentialReads, 0);
 });
 
 test("Cloudflare-only mode disables every secondary and paid provider", () => {
@@ -149,6 +234,7 @@ test("Cloudflare-only mode disables every secondary and paid provider", () => {
     });
 
     const registry = createImageProviderRegistry({ env });
+
     assert.deepEqual(
         registry.getActiveProviders().map(provider => provider.id),
         ["cloudflare_flux"]
@@ -158,22 +244,29 @@ test("Cloudflare-only mode disables every secondary and paid provider", () => {
     assert.equal(env.ZENIX_IMAGE_PAID_PROVIDER_APPROVAL, "");
 });
 
-test("Per-user Cloudflare credential UI and API are no longer exposed", () => {
-    assert.doesNotMatch(read("index.html"), /cloudflareCredentialsForm|cloudflareAccountId|cloudflareApiToken/);
-    assert.doesNotMatch(read("cods.js"), /api\/image-provider-credentials|cloudflareCredentialsForm/);
-    assert.doesNotMatch(read("server.js"), /imageProviderCredentialStore|imageProviderCredentialsRoute|image-provider-credentials-route/);
-    assert.doesNotMatch(read("style.css"), /zenix-cloudflare-settings-card/);
+test("Per-user credential store and authenticated API routes remain registered", () => {
+    const server = read("server.js");
+
+    assert.match(server, /createImageProviderCredentialStore/);
+    assert.match(server, /createImageProviderCredentialsRoute/);
+    assert.match(server, /imageProviderCredentialStore/);
+    assert.match(server, /imageProviderCredentialsRoute/);
+    assert.match(server, /\/api\/image-provider-credentials/);
 });
 
-test("Server obtains the shared Cloudflare credentials from environment variables", () => {
+test("Server obtains shared Render Cloudflare credentials from environment variables", () => {
     const server = read("server.js");
+
     assert.match(server, /getCloudflareCredentials:\s*\(\)\s*=>/);
     assert.match(server, /process\.env\.CLOUDFLARE_ACCOUNT_ID/);
     assert.match(server, /process\.env\.CLOUDFLARE_API_TOKEN/);
 });
 
-test("Resolver does not read per-user image provider credentials", () => {
+test("Resolver reads per-user credentials before using shared Cloudflare fallback", () => {
     const resolver = read("image-generation-user-service-resolver.js");
-    assert.doesNotMatch(resolver, /getCredentialStore|getProviderCredentials|ai_horde|pollinations/i);
-    assert.match(resolver, /cloudflareOnly:\s*true/);
+
+    assert.match(resolver, /getCredentialStore/);
+    assert.match(resolver, /getProviderCredentials\(userId,\s*"cloudflare_flux"\)/);
+    assert.match(resolver, /getCloudflareCredentials/);
+    assert.match(resolver, /userCredentialsOnly:\s*true/);
 });

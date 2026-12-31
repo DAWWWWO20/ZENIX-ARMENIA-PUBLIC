@@ -12743,6 +12743,13 @@ const imageGenerationServiceResolver = createUserImageGenerationServiceResolver(
     isOnlineEnvironment: () => IS_ONLINE_ENVIRONMENT,
     getCurrentUserId: () => memoryStorage.getStore()?.userId,
     getCredentialStore: () => imageProviderCredentialStore,
+    getCloudflareCredentials: () => {
+        const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
+        const apiToken = process.env.CLOUDFLARE_API_TOKEN;
+
+        if (!accountId && !apiToken) return null;
+        return { accountId, apiToken };
+    },
     createService: options => createImageGenerationService(options),
     getLocalService: () => {
         if (!imageGenerationServiceInstance) {
