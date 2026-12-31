@@ -17,7 +17,7 @@ function createUserImageGenerationServiceResolver(dependencies = {}) {
     const requiredFunctions = [
         "isOnlineEnvironment",
         "getCurrentUserId",
-        "getCloudflareCredentials",
+        "getCredentialStore",
         "createService",
         "getLocalService"
     ];
@@ -26,42 +26,6 @@ function createUserImageGenerationServiceResolver(dependencies = {}) {
         if (typeof dependencies[name] !== "function") {
             throw new TypeError("USER_IMAGE_SERVICE_RESOLVER_DEPENDENCY_MISSING_" + name.toUpperCase());
         }
-    }
-
-    function getSharedCredentials() {
-        let credentials;
-
-        try {
-            credentials = dependencies.getCloudflareCredentials();
-        } catch {
-            throw makeError("IMAGE_GENERATION_CLOUDFLARE_CREDENTIALS_UNAVAILABLE", 503);
-        }
-
-        if (!credentials || typeof credentials !== "object" || Array.isArray(credentials)) {
-            throw makeError("IMAGE_GENERATION_CLOUDFLARE_CREDENTIALS_REQUIRED", 503);
-        }
-
-        const accountId = typeof credentials.accountId === "string"
-            ? credentials.accountId.trim()
-            : "";
-        const apiToken = typeof credentials.apiToken === "string"
-            ? credentials.apiToken.trim()
-            : "";
-
-        if (!accountId || !apiToken) {
-            throw makeError("IMAGE_GENERATION_CLOUDFLARE_CREDENTIALS_REQUIRED", 503);
-        }
-
-        if (
-            !/^[a-f0-9]{32}$/i.test(accountId) ||
-            apiToken.length < 8 ||
-            apiToken.length > 4096 ||
-            /[\u0000-\u001f\u007f]/.test(apiToken)
-        ) {
-            throw makeError("IMAGE_GENERATION_CLOUDFLARE_CREDENTIALS_INVALID", 503);
-        }
-
-        return { accountId, apiToken };
     }
 
     async function getImageGenerationService(userId) {
@@ -77,17 +41,61 @@ function createUserImageGenerationServiceResolver(dependencies = {}) {
             return localService;
         }
 
+        // Fail closed unless the authenticated AsyncLocalStorage identity matches.
         if (dependencies.getCurrentUserId() !== userId) {
             throw makeError("IMAGE_GENERATION_USER_CONTEXT_MISMATCH", 403);
         }
 
-        const credentials = getSharedCredentials();
+        const store = dependencies.getCredentialStore();
+        if (!store || typeof store.getProviderCredentials !== "function") {
+            throw makeError("IMAGE_PROVIDER_CREDENTIAL_STORE_UNAVAILABLE", 503);
+        }
 
-        const service = dependencies.createService({
+        const credentials = await store.getProviderCredentials(userId, "cloudflare_flux");
+        const aiHordeCredentials = await store.getProviderCredentials(userId, "ai_horde");
+        let aiHordeApiKey = null;
+        if (aiHordeCredentials !== null && aiHordeCredentials !== undefined) {
+            const candidate = aiHordeCredentials.apiKey;
+            if (typeof candidate !== "string" || !candidate.trim() || candidate.trim() === "0000000000") {
+                throw makeError("IMAGE_GENERATION_USER_AI_HORDE_CREDENTIALS_INVALID", 403);
+            }
+            aiHordeApiKey = candidate.trim();
+        }
+        if (!credentials) {
+            throw makeError("IMAGE_GENERATION_USER_CLOUDFLARE_CREDENTIALS_REQUIRED", 403);
+        }
+
+        if (
+            typeof credentials.accountId !== "string" ||
+            !/^[a-f0-9]{32}$/i.test(credentials.accountId) ||
+            typeof credentials.apiToken !== "string" ||
+            !credentials.apiToken.trim()
+        ) {
+            throw makeError("IMAGE_GENERATION_USER_CLOUDFLARE_CREDENTIALS_INVALID", 403);
+        }
+
+        // Online requests get a fresh service instance with only this user's credentials.
+        // No process.env credential fallback and no cross-user service cache is used.
+        const serviceOptions = {
             accountId: credentials.accountId,
             apiToken: credentials.apiToken,
-            cloudflareOnly: true
-        });
+            userCredentialsOnly: true
+        };
+        if (aiHordeApiKey) serviceOptions.aiHordeApiKey = aiHordeApiKey;
+
+        const pollinationsCooldownStore = typeof dependencies.getPollinationsCooldownStore === "function"
+            ? dependencies.getPollinationsCooldownStore()
+            : null;
+        if (
+            pollinationsCooldownStore &&
+            typeof pollinationsCooldownStore.reservePollinationsSlot === "function" &&
+            typeof pollinationsCooldownStore.extendPollinationsCooldown === "function"
+        ) {
+            serviceOptions.allowSharedPollinationsFallback = true;
+            serviceOptions.pollinationsCooldownStore = pollinationsCooldownStore;
+        }
+
+        const service = dependencies.createService(serviceOptions);
 
         if (typeof service?.generateImage !== "function") {
             throw makeError("IMAGE_GENERATION_SERVICE_UNAVAILABLE", 503);
