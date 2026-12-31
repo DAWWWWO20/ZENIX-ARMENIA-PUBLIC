@@ -66,8 +66,8 @@ const {
 const {
     createImageGenerationStatusRoute
 } = require("./image-generation-status-route");
-
-
+const { createImageProviderCredentialStore } = require("./image-provider-credentials-store");
+const { createImageProviderCredentialsRoute } = require("./image-provider-credentials-route");
 const { createUserImageGenerationServiceResolver } = require("./image-generation-user-service-resolver");
 const { createImageGenerationUserContextRunner } = require("./image-generation-user-context-runner");
 const { createImageGenerationGlobalQueueProcessor } = require("./image-generation-global-queue-processor");
@@ -12742,18 +12742,17 @@ let imageGenerationServiceInstance = null;
 const imageGenerationServiceResolver = createUserImageGenerationServiceResolver({
     isOnlineEnvironment: () => IS_ONLINE_ENVIRONMENT,
     getCurrentUserId: () => memoryStorage.getStore()?.userId,
-    getCloudflareCredentials: () => ({
-        accountId: process.env.CLOUDFLARE_ACCOUNT_ID,
-        apiToken: process.env.CLOUDFLARE_API_TOKEN
-    }),
+    getCredentialStore: () => imageProviderCredentialStore,
     createService: options => createImageGenerationService(options),
     getLocalService: () => {
         if (!imageGenerationServiceInstance) {
             imageGenerationServiceInstance = createImageGenerationService();
         }
         return imageGenerationServiceInstance;
-    }
+    },
+    getPollinationsCooldownStore: () => imageGenerationGlobalQueue
 });
+
 function getImageGenerationService(userId) {
     return imageGenerationServiceResolver.getImageGenerationService(userId);
 }
@@ -12868,6 +12867,38 @@ const onlineImageGenerationRequestStore = createNeonImageGenerationRequestStore(
             }
         ]);
     }
+});
+
+const imageProviderCredentialStore = IS_ONLINE_ENVIRONMENT
+    ? createImageProviderCredentialStore({
+        encryptionSecret: AUTH_SECRET,
+        withUserTransaction: (userId, callback) => {
+            const contextUserId = memoryStorage.getStore()?.userId;
+            if (contextUserId !== userId) {
+                throw new Error("IMAGE_PROVIDER_CREDENTIAL_USER_CONTEXT_MISMATCH");
+            }
+            return withMemoryStorageLock(callback);
+        },
+        loadRecord: ({ userId, relativePath }) => {
+            const contextUserId = memoryStorage.getStore()?.userId;
+            if (contextUserId !== userId) {
+                throw new Error("IMAGE_PROVIDER_CREDENTIAL_USER_CONTEXT_MISMATCH");
+            }
+            return loadUserFileFromDatabase(relativePath, null);
+        },
+        saveRecord: ({ userId, relativePath, record }) => {
+            const contextUserId = memoryStorage.getStore()?.userId;
+            if (contextUserId !== userId) {
+                throw new Error("IMAGE_PROVIDER_CREDENTIAL_USER_CONTEXT_MISMATCH");
+            }
+            return saveUserFilesToDatabase([{ relativePath, content: record }]);
+        }
+    })
+    : null;
+
+const imageProviderCredentialsRoute = createImageProviderCredentialsRoute({
+    getCredentialStore: () => imageProviderCredentialStore,
+    isOnlineEnvironment: () => IS_ONLINE_ENVIRONMENT
 });
 
 const imageGenerationHandler = createImageGenerationRoute({
@@ -13027,6 +13058,24 @@ app.post(
     requireAuth,
     userMemoryContext,
     imageGenerationGlobalQueueHttpHandler
+);
+app.get(
+    "/api/image-provider-credentials",
+    requireAuth,
+    userMemoryContext,
+    imageProviderCredentialsRoute.getStatus
+);
+app.put(
+    "/api/image-provider-credentials/:providerId",
+    requireAuth,
+    userMemoryContext,
+    imageProviderCredentialsRoute.setCredentials
+);
+app.delete(
+    "/api/image-provider-credentials/:providerId",
+    requireAuth,
+    userMemoryContext,
+    imageProviderCredentialsRoute.deleteCredentials
 );
 app.get(
     "/api/history",

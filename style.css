@@ -1019,7 +1019,7 @@ header span {
 }
 
 /* SMALL TABLET */
-@media(max-width: 750px) {
+@media (max-width: 750px) {
     .app {
         grid-template-columns: 1fr;
         padding: 12px;
@@ -6135,7 +6135,7 @@ header span {
 }
 
 /* SMALL TABLET */
-@media(max-width: 750px) {
+@media (max-width: 750px) {
     .app {
         grid-template-columns: 1fr;
         padding: 12px;
@@ -16185,7 +16185,7 @@ html[data-theme="light"] #homePage .zenix-home-chat .input-area > #armenianTrans
     #homePage .zenix-home-chat {
         display: grid !important;
         grid-template-columns: 44px 44px 44px minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) 44px !important;
-        grid-template-rows: auto 44px auto auto !important;
+        grid-template-rows: auto auto 44px auto auto !important;
         column-gap: 8px !important;
         row-gap: 10px !important;
         align-items: center !important;
@@ -16195,26 +16195,36 @@ html[data-theme="light"] #homePage .zenix-home-chat .input-area > #armenianTrans
     #homePage .zenix-home-chat .input-area {
         display: contents !important;
     }
+    /* Image toolbar: full-width mobile row */
+    #homePage .zenix-home-chat > #imageGenerationToolbar {
+        grid-column: 1 / -1 !important;
+        grid-row: 2 !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+    }
+
 
     /* Four buttons — top left */
     #homePage .zenix-home-chat .input-area > #attachBtn {
         grid-column: 1;
-        grid-row: 2;
+        grid-row: 3;
     }
 
     #homePage .zenix-home-chat .input-area > #armenianTranslitBtn {
         grid-column: 2;
-        grid-row: 2;
+        grid-row: 3;
     }
 
     #homePage .zenix-home-chat .input-area > #voiceBtn {
         grid-column: 3;
-        grid-row: 2;
+        grid-row: 3;
     }
 
     #homePage .zenix-home-chat .input-area > #sendBtn {
         grid-column: 7;
-        grid-row: 4;
+        grid-row: 5;
     }
 
     #homePage .zenix-home-chat .input-area > button {
@@ -16244,7 +16254,7 @@ html[data-theme="light"] #homePage .zenix-home-chat .input-area > #armenianTrans
     /* Attachments remain between messages and composer */
     #homePage .zenix-home-chat #chatAttachmentPreview {
         grid-column: 1 / -1;
-        grid-row: 3;
+        grid-row: 4;
         width: 100%;
         min-width: 0;
     }
@@ -16252,7 +16262,7 @@ html[data-theme="light"] #homePage .zenix-home-chat .input-area > #armenianTrans
     /* Writing field stays at the bottom */
     #homePage .zenix-home-chat #userInput {
         grid-column: 1 / 7 !important;
-        grid-row: 4;
+        grid-row: 5;
         width: 100% !important;
         min-width: 0 !important;
         min-height: 48px !important;
@@ -16927,18 +16937,11 @@ html[data-theme="light"] .zenix-message-attachment-action {
     padding: 11px 14px;
     border: 1px solid rgba(76, 197, 239, .28);
     border-radius: 14px;
-    background: linear-gradient(
-        120deg,
-        rgba(8, 32, 61, .94),
-        rgba(16, 25, 61, .92)
-    );
+    background: linear-gradient(120deg, rgba(8, 32, 61, .94), rgba(16, 25, 61, .92));
     color: #c6e9f8;
     font-size: 12px;
     line-height: 1.55;
-    transition:
-        border-color .25s ease,
-        box-shadow .25s ease,
-        background .25s ease;
+    transition: border-color .25s ease, box-shadow .25s ease, background .25s ease;
 }
 
 .zenix-image-generation-status__message {
@@ -16973,57 +16976,39 @@ html[data-theme="light"] .zenix-message-attachment-action {
 
 .zenix-image-generation-status.is-generating {
     border-color: rgba(76, 190, 255, .78);
-    background: linear-gradient(
-        120deg,
-        rgba(8, 48, 83, .96),
-        rgba(22, 34, 82, .96)
-    );
+    background: linear-gradient(120deg, rgba(8, 48, 83, .96), rgba(22, 34, 82, .96));
     color: #e3f7ff;
-    box-shadow:
-        inset 0 0 0 1px rgba(81, 184, 255, .12),
-        0 0 15px rgba(37, 153, 255, .18);
+    box-shadow: inset 0 0 0 1px rgba(81, 184, 255, .12), 0 0 15px rgba(37, 153, 255, .18);
     animation: zenix-image-status-glow 2.8s ease-in-out infinite;
 }
 
-.zenix-image-generation-status.is-generating
-.zenix-image-generation-status__spinner {
+.zenix-image-generation-status.is-generating .zenix-image-generation-status__spinner {
     display: block;
     animation: zenix-image-status-spin .9s linear infinite;
 }
 
-.zenix-image-generation-status.is-generating
-.zenix-image-generation-status__brand {
+.zenix-image-generation-status.is-generating .zenix-image-generation-status__brand {
     border-color: rgba(102, 202, 255, .55);
     background: rgba(48, 132, 210, .2);
     color: #b5edff;
 }
 
 @keyframes zenix-image-status-spin {
-    to {
-        transform: rotate(360deg);
-    }
+    to { transform: rotate(360deg); }
 }
 
 @keyframes zenix-image-status-glow {
     0%, 100% {
-        box-shadow:
-            inset 0 0 0 1px rgba(81, 184, 255, .1),
-            0 0 11px rgba(37, 153, 255, .14);
+        box-shadow: inset 0 0 0 1px rgba(81, 184, 255, .1), 0 0 11px rgba(37, 153, 255, .14);
     }
     50% {
-        box-shadow:
-            inset 0 0 0 1px rgba(81, 184, 255, .2),
-            0 0 21px rgba(37, 153, 255, .28);
+        box-shadow: inset 0 0 0 1px rgba(81, 184, 255, .2), 0 0 21px rgba(37, 153, 255, .28);
     }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .zenix-image-generation-status.is-generating {
-        animation: none;
-    }
-
-    .zenix-image-generation-status.is-generating
-    .zenix-image-generation-status__spinner {
+    .zenix-image-generation-status.is-generating { animation: none; }
+    .zenix-image-generation-status.is-generating .zenix-image-generation-status__spinner {
         animation: none;
     }
 }
@@ -17050,5 +17035,26 @@ html[data-theme="light"] .zenix-message-attachment-action {
 
     .zenix-image-generation-status {
         flex-basis: 100%;
+    }
+}
+
+
+/* ZENIX MOBILE CHAT INPUT TEXT WRAPPING 2026-12 */
+@media (max-width: 750px) {
+    #homePage .zenix-home-chat .input-area > textarea#userInput,
+    #homePage .zenix-home-chat textarea#userInput {
+        display: block !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+        writing-mode: horizontal-tb !important;
+        text-orientation: mixed !important;
+        white-space: pre-wrap !important;
+        word-break: normal !important;
+        overflow-wrap: break-word !important;
+        text-align: start !important;
+        letter-spacing: normal !important;
+        direction: ltr !important;
     }
 }
